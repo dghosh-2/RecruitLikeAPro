@@ -1,0 +1,129 @@
+# Job Tracker Application - Cursor Rules
+
+## Project Overview
+A Next.js 14 application for tracking job/internship postings from company career pages. Uses Playwright + OpenAI for intelligent web scraping, Supabase for data persistence, and Google Sheets for bidirectional sync.
+
+## Tech Stack
+- **Framework**: Next.js 14 with App Router
+- **Language**: TypeScript (strict mode)
+- **Styling**: Tailwind CSS
+- **Database**: Supabase (PostgreSQL)
+- **Auth**: NextAuth.js v5 (beta) with Google OAuth
+- **Scraping**: Playwright + OpenAI GPT-4o
+- **Sheets**: Google Sheets API via googleapis
+
+## Dependency Philosophy
+Keep dependencies minimal. Before adding any npm package:
+1. Prefer native browser APIs or built-in Next.js/React features
+2. If a package is necessary, prefer lightweight alternatives
+3. Never install a package for a single utility function
+
+**Current dependencies (keep it this way):**
+- `@supabase/supabase-js` - database (required)
+- `googleapis` - Google Sheets API (required)
+- `next-auth` - OAuth (required)
+- `openai` - LLM extraction (required)
+- `playwright` - web scraping (required)
+
+**Utilities in `@/lib/utils.ts`:**
+- `formatTimeAgo()` - replaces date-fns
+- `cn()` - class name utility
+
+**Icons in `@/components/icons.tsx`:**
+- All icons are inline SVGs (no lucide-react)
+
+## Code Style
+
+### TypeScript
+- Use strict TypeScript - no `any` types
+- Define types in `@/lib/supabase.ts` for database entities
+- Use type imports: `import type { ... }`
+- Prefer interfaces for objects that can be extended
+
+### React/Next.js
+- Use Server Components by default
+- Add `'use client'` only when needed (interactivity, hooks)
+- Use Server Actions for mutations when possible
+- Keep components small and focused
+
+### File Structure
+```
+/src
+  /app            # Next.js App Router pages and API routes
+  /components     # Reusable UI components
+  /lib            # Utilities, clients, and business logic
+```
+
+### Naming Conventions
+- Components: PascalCase (`CompanyCard.tsx`)
+- Utilities: camelCase (`scraper.ts`)
+- API routes: lowercase with hyphens (`/api/sheets/sync`)
+- Database columns: snake_case (`created_at`)
+
+## Design System
+
+### Colors
+- Primary: `#1e3a5f` (dark blue)
+- Primary Light: `#2d5a8a`
+- Accent: `#e8f0fe` (light blue)
+- Background: `#f8fafc` (slate-50)
+- White: `#ffffff`
+
+### Typography
+- Sans: Inter (via next/font)
+- Mono: JetBrains Mono (via next/font)
+
+### Components
+- Rounded corners: `rounded-xl` (12px) or `rounded-lg` (8px)
+- Shadows: subtle, using `shadow-sm` or `shadow-lg`
+- Spacing: use Tailwind's spacing scale (4, 6, 8)
+
+## Key Patterns
+
+### API Routes
+```typescript
+export async function POST(request: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.email) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  // ... handler logic
+}
+```
+
+### Database Queries
+```typescript
+const { data, error } = await supabaseAdmin
+  .from('table')
+  .select('*')
+  .eq('user_id', userId);
+```
+
+### Scraper Updates
+When modifying the scraper (`/src/lib/scraper.ts`):
+- Prioritize completeness over speed
+- Handle pagination by following "next page" links
+- Handle subpages by visiting linked job listing pages
+- Use LLM extraction for maximum compatibility
+- Take screenshots for visual context
+
+## Important Files
+- `/src/lib/auth.ts` - NextAuth configuration
+- `/src/lib/supabase.ts` - Database client and types
+- `/src/lib/scraper.ts` - Playwright + LLM scraping
+- `/src/lib/sheets.ts` - Google Sheets sync
+- `/src/lib/openai.ts` - OpenAI client and extraction
+
+## Environment Variables
+Required in `.env.local`:
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+- `OPENAI_API_KEY`
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `NEXTAUTH_SECRET`, `NEXTAUTH_URL`
+
+## Deployment
+- Deploy to Vercel
+- API routes auto-become serverless functions
+- Scraper route has `maxDuration = 300` for long-running scrapes
+- Run database migrations via Supabase dashboard or CLI
